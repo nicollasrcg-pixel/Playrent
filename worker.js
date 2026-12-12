@@ -1,5 +1,5 @@
-const priceFor=d=>Number.isInteger(d)&&d>=1&&d<=30?(d<=7?[0,249,449,599,679,759,829,899][d]:d<=15?899+(d-7)*50:d<=20?1299+(d-15)*40:1499+(d-20)*30):null;
-const plans={Express:[1,249],Weekend:[3,599],Week:[7,899]};
+const priceFor=d=>d===1?350:d===3?599:d===7?899:null;
+const plans={Express:[1,350],Weekend:[3,599],Week:[7,899]};
 const json=(x,status=200)=>Response.json(x,{status,headers:{'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
 const dateok=s=>typeof s==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(s)&&!isNaN(Date.parse(s))&&new Date(s).toISOString().slice(0,10)===s;
 const plus=(s,n)=>new Date(Date.parse(s)+n*86400000).toISOString().slice(0,10);
