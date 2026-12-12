@@ -6,5 +6,12 @@
     "directory": ".",
     "binding": "ASSETS",
     "run_worker_first": true
-  }
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "playrent-db",
+      "database_id": "d3f5bbf3-09b1-461f-b763-8355bfa88047"
+    }
+  ]
 }
