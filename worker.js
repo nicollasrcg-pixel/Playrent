@@ -1,3 +1,4 @@
+const priceFor=d=>Number.isInteger(d)&&d>=1&&d<=30?(d<=7?[0,249,449,599,679,759,829,899][d]:899+(d-7)*99):null;
 const plans={Express:[1,249],Weekend:[3,599],Week:[7,899]};
 const json=(x,status=200)=>Response.json(x,{status,headers:{'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
 const dateok=s=>typeof s==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(s)&&!isNaN(Date.parse(s))&&new Date(s).toISOString().slice(0,10)===s;
@@ -21,11 +22,11 @@ export default {async fetch(request,env){
  if(env.COLLECTION_ENABLED!=='true')return json({error:'Recebimento de dados ainda não ativado.'},503);
  if(Number(request.headers.get('Content-Length')||0)>8192)return json({error:'Pedido muito grande.'},413);
  const raw=await request.text();if(raw.length>8192)return json({error:'Pedido muito grande.'},413);
- const b=JSON.parse(raw), plan=Object.hasOwn(plans,b.plan)?plans[b.plan]:null;
+ const b=JSON.parse(raw); const legacy=Object.hasOwn(plans,b.plan)?plans[b.plan]:null; const requestedEnd=b.end??(legacy&&dateok(b.start)?plus(b.start,legacy[0]):null); const days=dateok(b.start)&&dateok(requestedEnd)?(Date.parse(requestedEnd)-Date.parse(b.start))/86400000:0; const price=priceFor(days); const planName=days===1?'Express':days===3?'Weekend':days===7?'Week':days+' diárias';
  const name=clean(b.name,120),phone=clean(b.phone,25),start=b.start,time=b.time,delivery=b.delivery,neighborhood=clean(b.neighborhood,120);
- if(!plan||!name||!/^\+?[\d(). -]{10,25}$/.test(phone)||!dateok(start)||start<today()||start>plus(today(),365)||!['09:00','12:00','15:00','18:00'].includes(time)||!['delivery','pickup'].includes(delivery)||(delivery==='delivery'&&!neighborhood)||b.consent!==true)return json({error:'Confira os dados e o aceite.'},400);
- const end=plus(start,plan[0]),id=crypto.randomUUID();
- const result=await env.DB.prepare("INSERT INTO bookings(id,name,phone,plan,start_day,end_day,time,delivery,neighborhood,price) SELECT ?,?,?,?,?,?,?,?,?,? WHERE NOT EXISTS(SELECT 1 FROM bookings WHERE status='approved' AND start_day<=? AND end_day>=?) AND NOT EXISTS(SELECT 1 FROM blocks WHERE start_day<=? AND end_day>=?)").bind(id,name,phone,b.plan,start,end,time,delivery,neighborhood,plan[1],end,start,end,start).run();
+ if(price===null||!name||!/^\+?[\d(). -]{10,25}$/.test(phone)||!dateok(start)||start<today()||requestedEnd>plus(today(),365)||!['09:00','12:00','15:00','18:00'].includes(time)||!['delivery','pickup'].includes(delivery)||(delivery==='delivery'&&!neighborhood)||b.consent!==true)return json({error:'Confira os dados e o aceite.'},400);
+ const end=requestedEnd,id=crypto.randomUUID();
+ const result=await env.DB.prepare("INSERT INTO bookings(id,name,phone,plan,start_day,end_day,time,delivery,neighborhood,price) SELECT ?,?,?,?,?,?,?,?,?,? WHERE NOT EXISTS(SELECT 1 FROM bookings WHERE status='approved' AND start_day<=? AND end_day>=?) AND NOT EXISTS(SELECT 1 FROM blocks WHERE start_day<=? AND end_day>=?)").bind(id,name,phone,planName,start,end,time,delivery,neighborhood,price,end,start,end,start).run();
  return result.meta.changes?json({id,status:'pending'},201):json({error:'Período ocupado.'},409);
  }
  if(!p.startsWith('/api/admin/'))return json({error:'Não encontrado.'},404);
